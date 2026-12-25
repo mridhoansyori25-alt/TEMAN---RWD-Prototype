@@ -25,7 +25,7 @@ Aturan wajib:
 """.strip()
 
 PESAN_PEMBUKA = (
-    f"\nHalo! {NAMA_BOT} (Chatbot Konseling Remaja) siap menemanimu.\n"
+    "\nChatbot Konseling Remaja siap menemanimu.\n"
     "Catatan privasi: Percakapan diproses oleh layanan AI eksternal (NVIDIA). "
     "Data pribadi seperti nama, nomor telepon, alamat, dan nama sekolah disamarkan otomatis, "
     "tetapi tetap gunakan cerita fiktif selama uji coba.\n"

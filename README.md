@@ -1,68 +1,78 @@
-# Chatbot Konseling Remaja (Versi NVIDIA NIM + Knowledge Materi)
+# Chatbot Konseling Remaja (NVIDIA NIM + Knowledge Markdown)
 
-Struktur proyek Python modular untuk prototipe chatbot konseling remaja menggunakan **NVIDIA NIM API** (kompatibel dengan library `openai`) dan dukungan pembacaan **materi dari instansi** (`.txt`, `.md`, `.pdf`, `.docx`).
+Backend modular dan ringan untuk chatbot konseling awal remaja terkait perundungan (*bullying*), tekanan sebaya, dan materi edukasi remaja. Mendukung mode **terminal** (`main.py`) dan **Web API** (`server.py` berbasis FastAPI) yang siap disambungkan ke antarmuka web serta di-deploy tanpa database permanen.
 
 ## Struktur Folder
 
 ```text
-CHATBOTKONSELING/
-├── .env                  # Menyimpan NVIDIA_API_KEY (rahasia, jangan dibagikan)
-├── .env.example          # Contoh format isi .env
-├── .gitignore            # Mengabaikan .env, .venv, dan cache Python di Git
-├── README.md             # Panduan penggunaan
-├── requirements.txt      # Library: openai, python-dotenv, pypdf, python-docx
-├── config.py             # Pengaturan NVIDIA API, daftar model, dan batas knowledge
-├── prompts.py            # System prompt (termasuk aturan acuan materi) & sapaan
-├── safety.py             # Filter kata kunci krisis awal & pesan rujukan keamanan
-├── knowledge.py          # Membaca dokumen di folder materi/ dan mencari bagian relevan
-├── brain.py              # Koneksi NVIDIA NIM API, riwayat chat, retry, & fallback model
-├── main.py               # File utama untuk menjalankan chatbot di terminal
-└── materi/               # Taruh file materi instansi (.txt, .md, .pdf, .docx) di sini
-    └── contoh_materi.txt # Contoh file materi (boleh dihapus/diganti)
+chatbot-bully/
+├── .env.example          # Contoh konfigurasi NVIDIA_API_KEY & pengaturan server
+├── .gitignore            # Mengabaikan .env, .venv, cache Python, dan materi_asli/
+├── .dockerignore         # Mengabaikan berkas besar/lokal saat build Docker
+├── Dockerfile            # Container ringan Python 3.12-slim siap deploy
+├── Procfile              # Perintah start untuk Render / Railway / PaaS
+├── requirements.txt      # Dependensi ringan: openai, python-dotenv, fastapi, uvicorn
+├── config.py             # Pengaturan NVIDIA NIM, daftar model, nama bot, & batas server
+├── prompts.py            # System prompt (alur bullying & batas ruang lingkup)
+├── privacy.py            # Penyamaran otomatis data pribadi sebelum dikirim ke AI
+├── safety.py             # Deteksi krisis bahasa sehari-hari, anti false-positive, & batas topik
+├── knowledge.py          # Pencarian materi Markdown (BM25 + normalisasi imbuhan + sinonim)
+├── brain.py              # Koneksi NVIDIA NIM, memori keselamatan sesi, retry, & fallback model
+├── sessions.py           # Pengelola sesi sementara per pengguna (TTL) & pembatas spam
+├── main.py               # Antarmuka terminal (CLI)
+├── server.py             # Pintu Web API (REST + SSE streaming) untuk frontend web
+├── materi/               # Materi edukasi dalam format Markdown (.md), ringan (~404 KB)
+└── tests/                # Pengujian otomatis lokal (unittest)
 ```
 
 ## Cara Menjalankan
 
-1. **Ekstrak** file ZIP ini, lalu buka folder `CHATBOTKONSELING` di VS Code (**File -> Open Folder...**).
-2. **Isi API key NVIDIA** di file `.env`:
-   ganti `nvapi-PASTE_API_KEY_NVIDIA_KAMU_DI_SINI` dengan API key NVIDIA milikmu (tanpa tanda kutip dan tanpa spasi di sekitar `=`).
-   *(Di macOS/Linux, file `.env` biasanya tersembunyi di Finder/File Manager, tetapi tetap terlihat di Explorer VS Code.)*
-3. **Buat virtual environment, instal library, dan jalankan:**
+### 1. Siapkan environment & instal library
 
-   **Windows (PowerShell):**
-   ```powershell
-   py -m venv .venv
-   .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-   .\.venv\Scripts\python.exe main.py
-   ```
-   *(Jika perintah `py` tidak dikenali, ganti dengan `python` atau pastikan Python terpasang dengan opsi **Add python.exe to PATH**.)*
+**Windows (PowerShell):**
+```powershell
+cd chatbot-bully
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
 
-   **macOS / Linux:**
-   ```bash
-   python3 -m venv .venv
-   source .venv/bin/activate
-   python -m pip install -r requirements.txt
-   python main.py
-   ```
+Isi `NVIDIA_API_KEY` di file `.env` (salin dari `.env.example`) atau di Environment Variables Windows.
 
-## Cara Memasukkan Materi Instansi
+### 2. Mode Terminal (uji coba cepat)
 
-1. Salin file materi (`.txt`, `.md`, `.pdf`, atau `.docx`) ke dalam folder **`materi/`**.
-2. Hapus `materi/contoh_materi.txt` jika sudah tidak dibutuhkan.
-3. Jika chatbot sedang berjalan, ketik `reload` lalu tekan Enter agar materi baru langsung terbaca (atau jalankan ulang `main.py`).
-4. Catatan untuk PDF: file PDF harus berisi teks yang bisa diseleksi (bukan hanya hasil scan gambar).
+```powershell
+.\.venv\Scripts\python.exe main.py
+```
 
-## Cara Mengganti Model NVIDIA
+Perintah di dalam terminal: `materi`, `reload`, `reset`, `keluar`.
 
-Secara default, `config.py` memakai urutan model cadangan:
-- `meta/llama-3.3-70b-instruct`
-- `meta/llama-3.1-70b-instruct`
-- `meta/llama-3.1-8b-instruct`
+### 3. Mode Web API (untuk disambungkan ke UI Web)
 
-Jika ingin mengganti model (atau muncul error `404`), buka **build.nvidia.com**, klik salah satu model teks/chat yang kamu suka, lihat potongan kode Python di bagian `model="..."`, lalu salin nama model itu ke daftar `DAFTAR_MODEL` di `config.py`.
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn server:app --reload --port 8000
+```
 
-## Catatan Keamanan & Privasi
+Jika nanti ada folder `web/` berisi prototipe HTML/CSS/JS statis di dalam `chatbot-bully/`, server otomatis menampilkannya di `http://127.0.0.1:8000/`.
 
-- Jangan membagikan file `.env` atau menempelkan API key ke chat/GitHub.
-- Selama tahap uji coba, gunakan cerita fiktif dan jangan memasukkan dokumen internal/rahasia instansi atau data pribadi remaja tanpa izin dan peninjauan privasi layanan API.
-- Filter di `safety.py` hanyalah penyaring kata kunci awal. Sebelum dipakai oleh pengguna remaja sungguhan, libatkan orang tua/wali, guru pembimbing, atau konselor profesional untuk meninjau keamanan, etika, serta kontak layanan resmi.
+## Kontrak Endpoint Web API (`server.py`)
+
+| Method & Path | Fungsi |
+|---|---|
+| `GET /health` | Cek kesehatan server, jumlah materi, dan jumlah sesi aktif |
+| `GET /api/info` | Info publik bot (nama, pesan pembuka, catatan privasi, batas karakter) |
+| `POST /api/chat` | Kirim `{"pesan": "...", "session_id": "..."}`, terima jawaban JSON |
+| `POST /api/chat/stream` | Sama seperti `/api/chat`, tetapi mengirim *streaming* SSE (`meta`, `token`, `done`, `error`) |
+| `POST /api/session/reset` | Bersihkan riwayat dan status sesi untuk `{"session_id": "..."}` |
+
+## Menjalankan Pengujian Otomatis
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+## Catatan Deploy & Keamanan
+
+- **Tanpa login dan tanpa database permanen:** Riwayat sesi hanya disimpan sementara di RAM (`SESSION_TTL_DETIK`, bawaan 30 menit) dan otomatis terhapus.
+- **Penyamaran data pribadi:** Nama perkenalan, sekolah, alamat, nomor telepon/WA, email, akun `@username`, dan nomor identitas panjang disamarkan otomatis oleh `privacy.py` sebelum dikirim ke API NVIDIA.
+- **Model publik NVIDIA NIM:** Default menggunakan `nvidia/nemotron-3.5-lightning-30b-a3b` (mode berpikir dimatikan agar cepat) dengan cadangan `thinkingmachines/inkling-2-mini`. Pengguna lain yang melakukan clone cukup memasang `NVIDIA_API_KEY` mereka sendiri.
+- **Sebelum rilis publik:** Ganti `CORS_ORIGINS` dari `*` ke domain frontend kamu, gunakan `NVIDIA_API_KEY` khusus produksi, dan verifikasi nomor rujukan layanan resmi bersama guru BK atau konselor profesional.

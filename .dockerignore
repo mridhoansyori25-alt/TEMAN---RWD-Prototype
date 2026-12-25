@@ -1,0 +1,10 @@
+.git/
+.gitignore
+.venv/
+.env
+__pycache__/
+*.py[cod]
+materi_asli/
+docs/
+tests/
+README.md

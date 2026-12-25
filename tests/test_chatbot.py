@@ -1,3 +1,5 @@
+import asyncio
+import json
 import sys
 import time
 import types
@@ -22,6 +24,8 @@ from safety import (
     analisis_keamanan,
     cek_pesan_krisis,
 )
+from server import buat_app
+from sessions import RateLimiter, SessionManager
 
 
 def _buat_chunk(teks=None, finish_reason=None):
@@ -277,6 +281,163 @@ class TestBrainDanMemori(unittest.TestCase):
         with self.assertRaises(JawabanKosongError) as ctx:
             bot.kirim_pesan("Halo")
         self.assertIn("tidak menghasilkan jawaban", jelaskan_error(ctx.exception))
+
+
+def _panggil_asgi(app, method: str, path: str, body: dict | None = None, client_ip: str = "127.0.0.1"):
+    """Memanggil aplikasi FastAPI secara langsung via ASGI tanpa butuh library HTTP tambahan."""
+    payload = json.dumps(body).encode("utf-8") if body is not None else b""
+    headers = [(b"host", b"testserver")]
+    if body is not None:
+        headers.append((b"content-type", b"application/json"))
+        headers.append((b"content-length", str(len(payload)).encode("ascii")))
+
+    scope = {
+        "type": "http",
+        "asgi": {"version": "3.0"},
+        "http_version": "1.1",
+        "method": method,
+        "scheme": "http",
+        "path": path,
+        "raw_path": path.encode("ascii"),
+        "query_string": b"",
+        "headers": headers,
+        "client": (client_ip, 12345),
+        "server": ("testserver", 80),
+    }
+    terkirim = False
+    status_code = 0
+    potongan_body: list[bytes] = []
+    selesai = asyncio.Event()
+
+    async def receive():
+        nonlocal terkirim
+        if not terkirim:
+            terkirim = True
+            return {"type": "http.request", "body": payload, "more_body": False}
+        await selesai.wait()
+        return {"type": "http.disconnect"}
+
+    async def send(message):
+        nonlocal status_code
+        if message["type"] == "http.response.start":
+            status_code = message["status"]
+        elif message["type"] == "http.response.body":
+            potongan_body.append(message.get("body", b""))
+            if not message.get("more_body", False):
+                selesai.set()
+
+    asyncio.run(app(scope, receive, send))
+    return status_code, b"".join(potongan_body).decode("utf-8")
+
+
+class TestSessionsDanServer(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.kb = KnowledgeBase()
+
+    def _buat_app_uji(self, rencana, maks_permintaan=20):
+        fake = FakeCompletions(rencana)
+        client = types.SimpleNamespace(chat=types.SimpleNamespace(completions=fake))
+        sm = SessionManager(
+            knowledge=self.kb,
+            client=client,
+            ttl_detik=60,
+            maks_sesi=5,
+            daftar_model=["A"],
+        )
+        limiter = RateLimiter(maks_permintaan=maks_permintaan, jendela_detik=60.0)
+        return buat_app(knowledge=self.kb, session_manager=sm, rate_limiter=limiter), sm, fake
+
+    def test_session_manager_isolasi_dan_batas_kapasitas(self):
+        client = types.SimpleNamespace(chat=types.SimpleNamespace(completions=FakeCompletions({})))
+        sm = SessionManager(knowledge=self.kb, client=client, ttl_detik=60, maks_sesi=2)
+        sid1, bot1 = sm.ambil_atau_buat("user-1")
+        sid2, bot2 = sm.ambil_atau_buat("user-2")
+        self.assertIsNot(bot1, bot2)
+        self.assertEqual(sm.jumlah_aktif(), 2)
+
+        # Sesi ke-3 harus membuang sesi paling lama agar RAM tidak membengkak
+        sm.ambil_atau_buat("user-3")
+        self.assertEqual(sm.jumlah_aktif(), 2)
+        self.assertFalse(sm.reset_sesi(sid1))
+        self.assertTrue(sm.reset_sesi(sid2))
+
+    def test_rate_limiter_menahan_spam(self):
+        limiter = RateLimiter(maks_permintaan=2, jendela_detik=60.0)
+        self.assertTrue(limiter.izinkan("ip-1"))
+        self.assertTrue(limiter.izinkan("ip-1"))
+        self.assertFalse(limiter.izinkan("ip-1"))
+        self.assertTrue(limiter.izinkan("ip-2"))
+
+    def test_endpoint_health_info_chat_stream_reset_dan_limit(self):
+        app, _, fake = self._buat_app_uji(
+            {
+                "A": [
+                    [_buat_chunk("Halo, aku siap mendengarkan.", "stop")],
+                    [_buat_chunk("Pelan-pelan ", None), _buat_chunk("cerita ya.", "stop")],
+                ]
+            },
+            maks_permintaan=4,
+        )
+
+        # 1. Health & info
+        st, raw = _panggil_asgi(app, "GET", "/health")
+        self.assertEqual(st, 200)
+        data_health = json.loads(raw)
+        self.assertEqual(data_health["status"], "ok")
+        self.assertGreaterEqual(data_health["materi_file"], 7)
+
+        st, raw = _panggil_asgi(app, "GET", "/api/info")
+        self.assertEqual(st, 200)
+        self.assertIn("nama_bot", json.loads(raw))
+
+        # 2. Chat normal + penyamaran privasi
+        st, raw = _panggil_asgi(
+            app,
+            "POST",
+            "/api/chat",
+            {"pesan": "Nama saya Rina dari SMPN 1 Tenggarong, aku dibully teman."},
+        )
+        self.assertEqual(st, 200)
+        res = json.loads(raw)
+        sid = res["session_id"]
+        self.assertEqual(res["tingkat_risiko"], "waspada")
+        self.assertIn("nama", res["privasi_tersamarkan"])
+        self.assertNotIn("Rina", fake.panggilan[0][1]["messages"][-1]["content"])
+
+        # 3. Chat di luar topik -> ditolak tanpa memanggil API
+        st, raw = _panggil_asgi(
+            app,
+            "POST",
+            "/api/chat",
+            {"pesan": "buatkan codingan untuk crud sederhana python", "session_id": sid},
+        )
+        self.assertEqual(st, 200)
+        self.assertTrue(json.loads(raw)["di_luar_topik"])
+        self.assertEqual(len(fake.panggilan), 1)
+
+        # 4. Streaming SSE
+        st, raw = _panggil_asgi(
+            app,
+            "POST",
+            "/api/chat/stream",
+            {"pesan": "Aku merasa sedih hari ini", "session_id": sid},
+        )
+        self.assertEqual(st, 200)
+        self.assertIn("event: meta", raw)
+        self.assertIn("event: token", raw)
+        self.assertIn("Pelan-pelan ", raw)
+        self.assertIn("event: done", raw)
+
+        # 5. Reset sesi
+        st, raw = _panggil_asgi(app, "POST", "/api/session/reset", {"session_id": sid})
+        self.assertEqual(st, 200)
+        self.assertTrue(json.loads(raw)["ditemukan"])
+
+        # 6. Rate limit 429 setelah batas terlampaui
+        _panggil_asgi(app, "POST", "/api/chat", {"pesan": "buatkan codingan untuk crud sederhana python"})
+        st, _ = _panggil_asgi(app, "POST", "/api/chat", {"pesan": "buatkan codingan untuk crud sederhana python"})
+        self.assertEqual(st, 429)
 
 
 if __name__ == "__main__":

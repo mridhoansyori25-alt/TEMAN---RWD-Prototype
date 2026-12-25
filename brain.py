@@ -4,9 +4,11 @@ from openai import (
     APIConnectionError,
     APIStatusError,
     APITimeoutError,
+    AuthenticationError,
     InternalServerError,
     NotFoundError,
     OpenAI,
+    PermissionDeniedError,
     RateLimitError,
 )
 
@@ -36,22 +38,48 @@ class JawabanKosongError(RuntimeError):
     """Semua model merespons, tetapi tidak ada teks jawaban yang dihasilkan."""
 
 
+def buat_client_openai(api_key: str) -> OpenAI:
+    """Membuat satu client OpenAI bersama agar hemat memori dan koneksi saat multi-pengguna."""
+    return OpenAI(
+        base_url=NVIDIA_BASE_URL,
+        api_key=api_key,
+        timeout=TIMEOUT_DETIK,
+        # Percobaan ulang diatur sendiri di stream_pesan agar tidak menunggu berlipat-lipat
+        max_retries=0,
+    )
+
+
+def jelaskan_error(e: Exception) -> str:
+    """Mengubah error teknis menjadi pesan yang mudah dipahami pengguna."""
+    if isinstance(e, (AuthenticationError, PermissionDeniedError)):
+        return "API key NVIDIA ditolak. Periksa NVIDIA_API_KEY di .env atau Environment Variables."
+    if isinstance(e, RateLimitError):
+        return "Batas permintaan atau kuota NVIDIA sedang habis. Tunggu sebentar lalu coba lagi."
+    if isinstance(e, APITimeoutError):
+        return "Server AI terlalu lama merespons. Coba kirim ulang pesanmu sebentar lagi."
+    if isinstance(e, APIConnectionError):
+        return "Tidak bisa terhubung ke server NVIDIA. Periksa koneksi internet atau DNS."
+    if isinstance(e, NotFoundError):
+        return (
+            "Model di config.py tidak tersedia. Buka build.nvidia.com, pilih model, "
+            "lalu salin teks model='...' ke DAFTAR_MODEL di config.py."
+        )
+    if isinstance(e, JawabanKosongError):
+        return "AI tidak menghasilkan jawaban kali ini. Coba ulangi dengan kalimat lain."
+    return f"Terjadi error: {e}"
+
+
 class ChatbotBrain:
     """Mengelola koneksi NVIDIA NIM API, knowledge materi instansi, privasi, keselamatan sesi, & fallback model."""
 
     def __init__(
         self,
-        api_key: str,
+        api_key: str = "",
         knowledge: KnowledgeBase | None = None,
         daftar_model: list[str] | None = None,
+        client: OpenAI | None = None,
     ) -> None:
-        self.client = OpenAI(
-            base_url=NVIDIA_BASE_URL,
-            api_key=api_key,
-            timeout=TIMEOUT_DETIK,
-            # Percobaan ulang diatur sendiri di stream_pesan agar tidak menunggu berlipat-lipat
-            max_retries=0,
-        )
+        self.client = client if client is not None else buat_client_openai(api_key)
         self.knowledge = knowledge or KnowledgeBase()
         self.daftar_model = daftar_model or DAFTAR_MODEL
         self.riwayat: list[dict[str, str]] = []
