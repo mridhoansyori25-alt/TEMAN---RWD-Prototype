@@ -1,8 +1,43 @@
-from brain import ChatbotBrain
+from openai import (
+    APIConnectionError,
+    APITimeoutError,
+    AuthenticationError,
+    NotFoundError,
+    PermissionDeniedError,
+    RateLimitError,
+)
+
+from brain import ChatbotBrain, JawabanKosongError
 from config import ambil_api_key
 from knowledge import KnowledgeBase
-from prompts import PESAN_BLOKIR_KEAMANAN, PESAN_PEMBUKA, PESAN_PENUTUP
+from prompts import PESAN_PEMBUKA, PESAN_PENUTUP
 from safety import PESAN_RUJUKAN_KRISIS, cek_pesan_krisis
+
+TANDA_MENGETIK = "Bot sedang mengetik..."
+
+
+def hapus_tanda_mengetik() -> None:
+    print("\r" + " " * len(TANDA_MENGETIK) + "\r", end="", flush=True)
+
+
+def jelaskan_error(e: Exception) -> str:
+    """Mengubah error teknis menjadi pesan yang mudah dipahami."""
+    if isinstance(e, (AuthenticationError, PermissionDeniedError)):
+        return "API key NVIDIA ditolak. Periksa NVIDIA_API_KEY di .env atau Environment Variables."
+    if isinstance(e, RateLimitError):
+        return "Batas permintaan atau kuota NVIDIA sedang habis. Tunggu sebentar lalu coba lagi."
+    if isinstance(e, APITimeoutError):
+        return "Server AI terlalu lama merespons. Coba kirim ulang pesanmu sebentar lagi."
+    if isinstance(e, APIConnectionError):
+        return "Tidak bisa terhubung ke server NVIDIA. Periksa koneksi internet atau DNS."
+    if isinstance(e, NotFoundError):
+        return (
+            "Model di config.py tidak tersedia. Buka build.nvidia.com, pilih model, "
+            "lalu salin teks model='...' ke DAFTAR_MODEL di config.py."
+        )
+    if isinstance(e, JawabanKosongError):
+        return "AI tidak menghasilkan jawaban kali ini. Coba ulangi dengan kalimat lain."
+    return f"Terjadi error: {e}"
 
 
 def tampilkan_info_materi(knowledge: KnowledgeBase) -> None:
@@ -53,27 +88,22 @@ def main() -> None:
             print(f"Bot (rujukan keamanan): {PESAN_RUJUKAN_KRISIS}\n")
             continue
 
+        print(TANDA_MENGETIK, end="", flush=True)
+        pertama = True
         try:
-            pertama = True
             for potongan, nama_model in bot.stream_pesan(pesan):
                 if pertama:
+                    hapus_tanda_mengetik()
                     print(f"Bot ({nama_model}): ", end="", flush=True)
                     pertama = False
                 print(potongan, end="", flush=True)
-
-            if pertama:
-                model_fallback = bot.daftar_model[0] if bot.daftar_model else "unknown"
-                print(f"Bot ({model_fallback}): {PESAN_BLOKIR_KEAMANAN}", end="")
-
             print("\n")
         except Exception as e:
-            print(f"\nTerjadi error: {e}")
-            if "404" in str(e) or "410" in str(e) or "NotFound" in str(e):
-                print(
-                    "Tips: Nama model di config.py mungkin tidak tersedia di akunmu. "
-                    "Buka build.nvidia.com, pilih model, lalu salin teks model='...' ke config.py."
-                )
-            print()
+            if pertama:
+                hapus_tanda_mengetik()
+            else:
+                print()
+            print(f"Bot: {jelaskan_error(e)}\n")
 
 
 if __name__ == "__main__":

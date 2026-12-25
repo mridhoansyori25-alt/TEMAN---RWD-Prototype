@@ -14,15 +14,29 @@ NVIDIA_BASE_URL = "https://integrate.api.nvidia.com/v1"
 # Jika suatu saat muncul error 404 atau timeout, buka build.nvidia.com, pilih model yang diinginkan,
 # lalu salin persis teks pada bagian model="..." ke daftar ini.
 DAFTAR_MODEL = [
-    "thinkingmachines/inkling-2-mini",
+    "nvidia/nemotron-3.5-lightning-30b-a3b",  # utama: cepat, mulai menjawab ~1-2 detik
+    "thinkingmachines/inkling-2-mini",  # cadangan
 ]
 
-# Pengaturan respons cepat
+# Pengaturan tambahan per model.
+# Model "reasoning" memakai sebagian token untuk berpikir dulu sebelum menjawab.
+# Kalau tidak dibatasi, token bisa habis untuk berpikir dan jawabannya kosong.
+PENGATURAN_MODEL = {
+    "nvidia/nemotron-3.5-lightning-30b-a3b": {
+        "extra_body": {"chat_template_kwargs": {"enable_thinking": False}},
+    },
+    "thinkingmachines/inkling-2-mini": {
+        "reasoning_effort": "low",
+    },
+}
+
+# Pengaturan respons
 MAX_RIWAYAT = 8
 TEMPERATURE = 0.7
-MAX_TOKENS = 700
+MAX_TOKENS = 1500
+TIMEOUT_DETIK = 60.0
 JEDA_RETRY_DETIK = 1
-MAKS_COBA_PER_MODEL = 1
+MAKS_COBA_PER_MODEL = 2
 
 # Batasi teks materi yang ikut dikirim
 UKURAN_POTONGAN = 600
