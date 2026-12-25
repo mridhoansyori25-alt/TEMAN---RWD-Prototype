@@ -10,6 +10,9 @@ load_dotenv(BASE_DIR / ".env")
 
 NVIDIA_BASE_URL = "https://integrate.api.nvidia.com/v1"
 
+# Identitas bot terpusat (nama maskot)
+NAMA_BOT = "Camelia"
+
 # Urutan model NVIDIA NIM yang dicoba otomatis (yang pertama = prioritas utama).
 # Jika suatu saat muncul error 404 atau timeout, buka build.nvidia.com, pilih model yang diinginkan,
 # lalu salin persis teks pada bagian model="..." ke daftar ini.
@@ -31,7 +34,7 @@ PENGATURAN_MODEL = {
 }
 
 # Pengaturan respons
-MAX_RIWAYAT = 8
+MAX_RIWAYAT = 16
 TEMPERATURE = 0.7
 MAX_TOKENS = 1500
 TIMEOUT_DETIK = 60.0
@@ -42,8 +45,8 @@ MAKS_COBA_PER_MODEL = 2
 UKURAN_POTONGAN = 600
 OVERLAP_POTONGAN = 80
 MAX_KONTEKS_LANGSUNG = 2000
-MAX_KARAKTER_KONTEKS = 2200
-TOP_K_POTONGAN = 2
+MAX_KARAKTER_KONTEKS = 2800
+TOP_K_POTONGAN = 3
 
 
 def ambil_api_key() -> str:
