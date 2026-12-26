@@ -34,7 +34,8 @@ PENGATURAN_MODEL = {
 }
 
 # Pengaturan respons
-MAX_RIWAYAT = 16
+MAX_RIWAYAT = 30  # 15 pasang percakapan pengguna + bot
+MAX_KARAKTER_RIWAYAT = 24000  # pengaman ~6K-8K token agar tetap ringan meski curhat panjang
 TEMPERATURE = 0.7
 MAX_TOKENS = 1500
 TIMEOUT_DETIK = 60.0

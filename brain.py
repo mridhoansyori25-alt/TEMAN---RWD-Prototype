@@ -16,6 +16,7 @@ from config import (
     DAFTAR_MODEL,
     JEDA_RETRY_DETIK,
     MAKS_COBA_PER_MODEL,
+    MAX_KARAKTER_RIWAYAT,
     MAX_RIWAYAT,
     MAX_TOKENS,
     NVIDIA_BASE_URL,
@@ -138,9 +139,28 @@ class ChatbotBrain:
 
         return (
             [{"role": "system", "content": system_content}]
-            + self.riwayat[-MAX_RIWAYAT:]
+            + self._ambil_riwayat_terbatas()
             + [{"role": "user", "content": pesan_aman}]
         )
+
+    def _ambil_riwayat_terbatas(self) -> list[dict[str, str]]:
+        """Mengambil riwayat terbaru sesuai batas jumlah pesan dan batas karakter agar tetap hemat token."""
+        kandidat = self.riwayat[-MAX_RIWAYAT:]
+        terpilih: list[dict[str, str]] = []
+        total_karakter = 0
+
+        for pesan in reversed(kandidat):
+            panjang = len(pesan["content"])
+            if terpilih and total_karakter + panjang > MAX_KARAKTER_RIWAYAT:
+                break
+            terpilih.append(pesan)
+            total_karakter += panjang
+
+        terpilih.reverse()
+        # Pastikan riwayat selalu dimulai dari pesan user agar urutan giliran rapi
+        if terpilih and terpilih[0]["role"] == "assistant":
+            terpilih = terpilih[1:]
+        return terpilih
 
     def _simpan_giliran(self, pesan_aman: str, balasan: str) -> None:
         self.riwayat.append({"role": "user", "content": pesan_aman})

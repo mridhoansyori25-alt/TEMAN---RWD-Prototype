@@ -282,6 +282,20 @@ class TestBrainDanMemori(unittest.TestCase):
             bot.kirim_pesan("Halo")
         self.assertIn("tidak menghasilkan jawaban", jelaskan_error(ctx.exception))
 
+    def test_riwayat_dibatasi_jumlah_dan_karakter(self):
+        bot, _ = self._buat_bot({}, ["A"])
+        # Isi 20 pasang pesan panjang (~1.500 karakter per pesan)
+        for i in range(20):
+            bot._simpan_giliran(f"user-{i} " + ("a" * 1500), f"bot-{i} " + ("b" * 1500))
+        self.assertEqual(len(bot.riwayat), brain_module.MAX_RIWAYAT)
+        terkirim = bot._ambil_riwayat_terbatas()
+        self.assertLessEqual(
+            sum(len(m["content"]) for m in terkirim),
+            brain_module.MAX_KARAKTER_RIWAYAT,
+        )
+        self.assertEqual(terkirim[0]["role"], "user")
+        self.assertIn("bot-19", terkirim[-1]["content"])
+
 
 def _panggil_asgi(app, method: str, path: str, body: dict | None = None, client_ip: str = "127.0.0.1"):
     """Memanggil aplikasi FastAPI secara langsung via ASGI tanpa butuh library HTTP tambahan."""
