@@ -1,0 +1,37 @@
+.light {
+  --tint: rgb(255 255 255 / 66%);
+  --edge: rgb(255 255 255 / 86%);
+}
+
+.pine {
+  --tint: rgb(5 45 36 / 76%);
+  --edge: rgb(255 255 255 / 42%);
+}
+
+.clear {
+  --tint: rgb(255 255 255 / 7%);
+  --edge: rgb(255 255 255 / 26%);
+}
+
+.panel:global(.glass-surface) {
+  box-shadow: 0 10px 32px rgb(6 38 30 / 10%);
+}
+
+.panel > :global(.glass-surface__content) {
+  display: block;
+  align-self: stretch;
+  min-width: 0;
+  height: auto;
+  padding: 0;
+  background: linear-gradient(135deg, rgb(255 255 255 / 9%), transparent 54%), var(--tint);
+  box-shadow: inset 0 0 0 1px var(--edge), inset 0 2px 8px rgb(255 255 255 / 12%);
+}
+
+.panel > :global(.glass-surface__rim) {
+  padding: 1px;
+}
+
+.pine > :global(.glass-surface__sheen),
+.clear > :global(.glass-surface__sheen) {
+  opacity: 0.22;
+}

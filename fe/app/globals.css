@@ -1,0 +1,273 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@theme inline {
+  --font-sans: var(--font-jakarta), "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-heading: var(--font-jakarta), "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --color-pearl: #faf6ed;
+  --color-ink: #282728;
+  --color-ink-muted: #615c59;
+  --color-primary: #292829;
+  --color-primary-hover: #464141;
+  --color-primary-deep: #403835;
+  --color-primary-tint: #f1ebe3;
+  --color-safety: #b43e47;
+  --color-safety-hover: #962f37;
+  --color-safety-tint: #fdf2f3;
+  --color-safety-border: #e8bdc2;
+  --color-line: #e5ded6;
+}
+
+:root {
+  --bg-pearl: #faf6ed;
+  --surface-card: rgba(255, 255, 255, 0.94);
+  --surface-glass: rgba(255, 255, 255, 0.54);
+  --ink-primary: #282728;
+  --ink-muted: #615c59;
+  --accent-primary: #292829;
+  --accent-primary-hover: #464141;
+  --accent-primary-deep: #403835;
+  --accent-primary-tint: #f1ebe3;
+  --safety-crimson: #b43e47;
+  --safety-hover: #962f37;
+  --safety-tint: #fdf2f3;
+  --safety-border: #e8bdc2;
+  --line-soft: #e5ded6;
+}
+
+@layer base {
+  html,
+  body {
+    min-height: 100%;
+    font-family: var(--font-jakarta), "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    color: var(--ink-primary);
+    background-color: var(--bg-pearl);
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  a[href],
+  button:not(:disabled),
+  summary,
+  select,
+  label[for],
+  [role="button"],
+  [role="tab"] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2.5px solid #aa342d;
+    outline-offset: 3px;
+  }
+}
+
+/* Signature canvases */
+.canvas-warm { background: #faf6ed; }
+.canvas-calm-read { background: linear-gradient(#fff9f3, #f7f4ee); }
+.canvas-safety { background: #faf8f5; }
+
+/* One translucent surface for the fixed dock and the FR navigation controls. */
+.site-nav .pill-nav__surface,
+.fr-header .glass,
+.nav-glass {
+  color: var(--ink-primary);
+  background:
+    linear-gradient(155deg, #ffffff80, #ffffff08 44%, #ffffff30 78%, #ffffff66),
+    rgb(255 249 243 / 32%);
+  -webkit-backdrop-filter: blur(18px) saturate(155%);
+  backdrop-filter: blur(18px) saturate(155%);
+  box-shadow:
+    inset 0 0 0 1px #ffffffbd,
+    inset 0 2px 2px #ffffffe0,
+    inset 0 -2px 4px #9063491f,
+    0 1px 2px #53221117,
+    0 8px 24px #4923111c;
+}
+.site-nav .pill-nav__panel {
+  background-color: rgb(255 249 243 / 78%);
+}
+.nav-glass-icon {
+  background: linear-gradient(145deg, #ffffffa6, #ffffff30);
+  box-shadow: inset 0 1px 1px #fff, 0 2px 6px #6c392017;
+  transition: background-color .2s ease;
+}
+:is(a:hover, a:focus-visible) > .nav-glass-icon,
+.fr-header .glass:hover,
+.nav-glass:is(button, a):hover {
+  background-color: rgb(255 255 255 / 72%);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .site-nav .pill-nav__surface, .fr-header .glass, .nav-glass {
+    background: #fffaf4;
+  }
+}
+
+.glass-pill {
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(12px) saturate(130%);
+  -webkit-backdrop-filter: blur(12px) saturate(130%);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow:
+    0 6px 20px rgba(69, 45, 29, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+
+/* High-contrast readable surface cards (opaque enough for WCAG AA legibility) */
+.card-surface {
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(231, 224, 214, 0.92);
+  box-shadow: 0 12px 32px rgba(69, 45, 29, 0.075);
+}
+
+/* Move focus to the capsule only while typing. Keep native focus on older browsers. */
+.chat-composer:has(textarea:focus) {
+  outline: 2px solid #aa342d;
+  outline-offset: 2px;
+}
+
+.chat-composer:has(textarea:focus) textarea {
+  outline: none;
+}
+
+/* Light-adapted 3D ceramic-glass beveled Thinking Pill (Figma Riff adaptation) */
+.thinking-pill-3d {
+  background: linear-gradient(180deg, #ffffff 0%, #f6f2ec 100%);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 1) inset,
+    0 -2px 0 rgba(219, 207, 197, 0.75) inset,
+    0 8px 20px rgba(69, 45, 29, 0.11),
+    0 2px 4px rgba(69, 45, 29, 0.07);
+}
+
+/* Baby Enggang. Joint pivots come from the supplied 512px rig. */
+.enggang-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+.enggang-pose, .mascot-breathe {
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 93%;
+}
+.enggang-shadow {
+  position: absolute;
+  width: 53%;
+  height: 5%;
+  left: 24%;
+  bottom: 4%;
+  background: #67361948;
+  border-radius: 50%;
+  filter: blur(6px);
+}
+.enggang .body-core { filter: drop-shadow(0 10px 13px #633f251b); }
+.enggang .tail { transform-origin: 66.2% 79.9%; }
+.enggang-layer:is(.wing-right-rest, .wing-right-out) { transform-origin: 27.9% 50%; }
+.enggang-layer:is(.wing-left-rest, .wing-left-wave) { transform-origin: 65.2% 52.1%; }
+.enggang .enggang-layer { transition: opacity .14s ease, rotate .3s ease-in-out; }
+.enggang :is(.eyes-happy, .eyes-blink, .wing-left-wave, .wing-right-out) { opacity: 0; }
+/* Switch artwork at mid-rotation so two wings never show at once. */
+.enggang .enggang-layer:is(.wing-right-rest, .wing-right-out, .wing-left-rest, .wing-left-wave) {
+  transition: rotate .3s ease-in-out, opacity 0s .15s;
+}
+.enggang .wing-right-out { rotate: -42deg; }
+.enggang[data-gesture="wave"] .wing-right-out { rotate: 0deg; }
+.enggang[data-gesture="wave"] .wing-right-rest { rotate: 42deg; }
+.enggang[data-gesture="hop"] .wing-right-rest { rotate: 60deg; }
+.enggang .wing-left-wave { rotate: 80deg; }
+.enggang[data-gesture="wave"] .wing-left-wave { opacity: 1; rotate: 0deg; }
+.enggang[data-gesture="wave"] .wing-left-rest { opacity: 0; rotate: -65deg; }
+.enggang:is([data-gesture="wave"], [data-gesture="hop"]) .wing-right-out { opacity: 1; }
+.enggang:is([data-gesture="wave"], [data-gesture="hop"]) .wing-right-rest { opacity: 0; }
+.enggang:is([data-gesture="wave"], [data-gesture="nod"], [data-gesture="hop"]) .eyes-happy { opacity: 1; }
+
+@keyframes mascot-breathe {
+  50% { transform: scaleY(1.018); }
+}
+@keyframes enggang-blink {
+  0%, 43%, 47%, 91%, 95%, 100% { opacity: 0; }
+  45%, 93% { opacity: 1; }
+}
+@keyframes enggang-wave {
+  0%, 100% { transform: rotate(0); }
+  22%, 70% { transform: rotate(-17deg); }
+  46%, 87% { transform: rotate(11deg); }
+}
+@keyframes enggang-tail {
+  0%, 100% { transform: rotate(-5deg); }
+  55% { transform: rotate(9deg); }
+}
+@keyframes enggang-tilt {
+  32%, 53% { transform: rotate(-8deg); }
+  76% { transform: rotate(2deg); }
+}
+@keyframes enggang-hop {
+  0%, 66%, 100% { transform: none; }
+  16% { transform: scale(1.03,.94); animation-timing-function: ease-out; }
+  38% { transform: translateY(-13%) rotate(3deg); animation-timing-function: ease-in; }
+  56% { transform: scale(1.035,.93); }
+  78% { transform: translateY(-3%); }
+  88% { transform: scaleY(.98); }
+}
+@keyframes enggang-nod {
+  20%, 60% { transform: scaleY(.944) rotate(-3deg); }
+  40%, 84% { transform: scaleY(1.012); }
+}
+@keyframes enggang-shadow {
+  38% { transform: scale(.65); opacity: .35; }
+  58% { transform: scale(1.04); opacity: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mascot-breathe { animation: mascot-breathe 3.65s ease-in-out infinite; }
+  .enggang .eyes-blink { animation: enggang-blink 7.1s linear infinite; }
+  .enggang:not([data-gesture="rest"]) .tail { animation: enggang-tail .72s ease-in-out infinite; }
+  .enggang[data-gesture="wave"] .wing-left-wave { animation: enggang-wave .74s .24s ease-in-out 2; }
+  .enggang[data-gesture="tilt"] .enggang-pose { animation: enggang-tilt 1.4s ease-in-out; }
+  .enggang[data-gesture="tilt"] .wing-left-rest { rotate: 21deg; }
+  .enggang[data-gesture="hop"] .enggang-pose { animation: enggang-hop 1.12s ease-in-out; }
+  .enggang[data-gesture="hop"] .enggang-shadow { animation: enggang-shadow 1.12s ease-in-out; }
+  .enggang[data-gesture="hop"] .wing-left-rest { rotate: -49deg; }
+  .enggang[data-gesture="hop"] .wing-right-out { rotate: 18deg; }
+  .enggang[data-gesture="nod"] .enggang-pose { animation: enggang-nod 1.35s ease-in-out; }
+  .enggang[data-gesture="nod"] .wing-left-rest { rotate: 38deg; }
+}
+
+@keyframes dot-matrix-pulse {
+  0%, 100% {
+    opacity: 0.22;
+    transform: scale(0.8);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+
+.dot-pulse {
+  animation: dot-matrix-pulse 1.35s ease-in-out infinite;
+}
+
+/* Respect reduced motion across every animation */
+@media (prefers-reduced-motion: reduce) {
+  .dot-pulse {
+    animation: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}

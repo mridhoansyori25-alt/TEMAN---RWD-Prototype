@@ -5,7 +5,7 @@ Backend modular dan ringan untuk chatbot konseling awal remaja terkait perundung
 ## Struktur Folder
 
 ```text
-chatbot-bully/
+be/
 ├── .env.example          # Contoh konfigurasi NVIDIA_API_KEY & pengaturan server
 ├── .gitignore            # Mengabaikan .env, .venv, cache Python, dan materi_asli/
 ├── .dockerignore         # Mengabaikan berkas besar/lokal saat build Docker
@@ -29,9 +29,9 @@ chatbot-bully/
 
 ### 1. Siapkan environment & instal library
 
-**Windows (PowerShell):**
+Dari folder utama proyek, jalankan perintah ini di PowerShell.
 ```powershell
-cd chatbot-bully
+cd .\be
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
@@ -52,7 +52,7 @@ Perintah di dalam terminal: `materi`, `reload`, `reset`, `keluar`.
 .\.venv\Scripts\python.exe -m uvicorn server:app --reload --port 8000
 ```
 
-Jika nanti ada folder `web/` berisi prototipe HTML/CSS/JS statis di dalam `chatbot-bully/`, server otomatis menampilkannya di `http://127.0.0.1:8000/`.
+Jika nanti ada folder `web/` berisi prototipe HTML/CSS/JS statis di dalam `be/`, server otomatis menampilkannya di `http://127.0.0.1:8000/`.
 
 ## Kontrak Endpoint Web API (`server.py`)
 
@@ -71,6 +71,8 @@ Jika nanti ada folder `web/` berisi prototipe HTML/CSS/JS statis di dalam `chatb
 ```
 
 ## Catatan Deploy & Keamanan
+
+Gunakan `be` sebagai direktori kerja layanan backend dan `fe` untuk frontend. Untuk membangun image backend dari folder utama, jalankan `docker build -t teman-be ./be`.
 
 - **Tanpa login dan tanpa database permanen:** Riwayat sesi hanya disimpan sementara di RAM (`SESSION_TTL_DETIK`, bawaan 30 menit) dan otomatis terhapus.
 - **Penyamaran data pribadi:** Nama perkenalan, sekolah, alamat, nomor telepon/WA, email, akun `@username`, dan nomor identitas panjang disamarkan otomatis oleh `privacy.py` sebelum dikirim ke API NVIDIA.
