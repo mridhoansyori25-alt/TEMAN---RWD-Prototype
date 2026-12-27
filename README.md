@@ -80,11 +80,6 @@ npm run dev
 
 Saat backend aktif di `http://127.0.0.1:8000`, frontend akan otomatis mendeteksi `/health` dan beralih dari mode simulasi ke mode AI.
 
-## Panduan Singkat Deploy
-
-- **Frontend (Vercel):** Impor repository ini, setel **Root Directory** ke `fe`, lalu tambahkan environment variable `NEXT_PUBLIC_API_URL` menuju URL backend (opsional jika masih ingin mode simulasi).
-- **Backend (Render / Railway / Docker):** Setel **Root Directory** ke `be` (atau bangun dari `./be/Dockerfile`), isi `NVIDIA_API_KEY`, dan ubah `CORS_ORIGINS` dari `*` ke domain frontend kamu.
-
 ## Dokumentasi Detail
 
 - Dokumentasi Frontend: [`fe/README.md`](./fe/README.md)
